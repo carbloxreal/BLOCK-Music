@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>BLOCK Music</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial;
+    background:#121212;
+    color:white;
+}
+
+/* NAV */
+nav{
+    background:#1e1e1e;
+    padding:15px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+nav button{
+    padding:10px 15px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    background:#333;
+    color:white;
+}
+
+nav button:hover{
+    background:#444;
+}
+
+/* CAR MODE */
+.carMode{
+    background:black;
+}
+
+.carMode nav{
+    background:#000;
+}
+
+.carMode .song{
+    font-size:22px;
+}
+
+.carMode button{
+    font-size:20px;
+    padding:15px;
+}
+
+/* SECTIONS */
+.section{
+    display:none;
+    padding:20px;
+}
+
+.active{
+    display:block;
+}
+
+/* UPLOAD */
+.container{
+    max-width:600px;
+    margin:auto;
+    background:#1e1e1e;
+    padding:20px;
+    border-radius:12px;
+}
+
+input, textarea{
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+    border:none;
+    border-radius:8px;
+}
+
+textarea{
+    height:80px;
+}
+
+/* SONG */
+.song{
+    background:#242424;
+    margin-top:15px;
+    padding:15px;
+    border-radius:10px;
+}
+
+audio{
+    width:100%;
+    margin-top:10px;
+}
+
+/* BUTTONS */
+.upload-icon{
+    display:inline-block;
+    margin-top:10px;
+    background:#ff3b3b;
+    padding:12px 20px;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+button.upload{
+    margin-top:10px;
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:8px;
+    background:#00aa55;
+    color:white;
+    cursor:pointer;
+}
+
+.delete-btn{
+    margin-top:10px;
+    background:red;
+    color:white;
+    border:none;
+    padding:8px 12px;
+    border-radius:6px;
+    cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<!-- NAV -->
+<nav>
+    <h2>🎵 BLOCK Music</h2>
+    <div>
+        <button onclick="showPage('home')">Home</button>
+        <button onclick="showPage('upload')">Upload</button>
+        <button onclick="toggleCarMode()">🚗 Car Mode</button>
+    </div>
+</nav>
+
+<!-- HOME -->
+<div id="home" class="section active">
+    <h2>🔥 Latest Songs</h2>
+    <div id="songList"></div>
+</div>
+
+<!-- UPLOAD -->
+<div id="upload" class="section">
+    <div class="container">
+        <h2>📤 Upload Song</h2>
+
+        <input type="text" id="songName" placeholder="Song Name">
+        <textarea id="songDesc" placeholder="Description"></textarea>
+
+        <label for="musicFile" class="upload-icon">
+            🎵 Choose Music File
+        </label>
+
+        <input type="file" id="musicFile" accept="audio/*" hidden>
+
+        <button class="upload" onclick="uploadSong()">Upload</button>
+    </div>
+</div>
+
+<script>
+
+let songs = JSON.parse(localStorage.getItem("songs")) || [];
+
+/* PAGE SWITCH */
+function showPage(page){
+    document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+    document.getElementById(page).classList.add("active");
+    renderSongs();
+}
+
+/* CAR MODE */
+function toggleCarMode(){
+    document.body.classList.toggle("carMode");
+}
+
+/* FILE TO BASE64 */
+function fileToBase64(file, callback){
+    let reader = new FileReader();
+    reader.onload = () => callback(reader.result);
+    reader.readAsDataURL(file);
+}
+
+/* UPLOAD */
+function uploadSong(){
+
+    let name = document.getElementById("songName").value;
+    let desc = document.getElementById("songDesc").value;
+    let file = document.getElementById("musicFile").files[0];
+
+    if(!name || !file){
+        alert("Please add song name and file!");
+        return;
+    }
+
+    fileToBase64(file, (dataUrl) => {
+
+        songs.unshift({
+            name:name,
+            desc:desc,
+            audio:dataUrl
+        });
+
+        localStorage.setItem("songs", JSON.stringify(songs));
+
+        document.getElementById("songName").value = "";
+        document.getElementById("songDesc").value = "";
+        document.getElementById("musicFile").value = "";
+
+        showPage("home");
+    });
+}
+
+/* DELETE */
+function deleteSong(index){
+    songs.splice(index,1);
+    localStorage.setItem("songs", JSON.stringify(songs));
+    renderSongs();
+}
+
+/* RENDER */
+function renderSongs(){
+
+    let box = document.getElementById("songList");
+    box.innerHTML = "";
+
+    if(songs.length === 0){
+        box.innerHTML = "<p>No songs yet.</p>";
+        return;
+    }
+
+    songs.forEach((s,index)=>{
+
+        let div = document.createElement("div");
+        div.className = "song";
+
+        div.innerHTML = `
+            <h3>${s.name}</h3>
+            <p>${s.desc}</p>
+            <audio controls src="${s.audio}"></audio>
+            <button class="delete-btn" onclick="deleteSong(${index})">🗑 Delete</button>
+        `;
+
+        box.appendChild(div);
+    });
+}
+
+renderSongs();
+
+</script>
+
+</body>
+</html>
